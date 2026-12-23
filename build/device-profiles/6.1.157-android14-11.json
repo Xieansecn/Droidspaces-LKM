@@ -1,0 +1,89 @@
+{
+  "profile": "xiaomi-6.1.157-android14-11",
+  "recorded": "2026-12-23",
+  "kernel_release": "6.1.157-android14-11-g14047afecd8b-ab16012876",
+  "kmi": "android14-6.1",
+  "arch": "arm64",
+  "page_size": 4096,
+  "device": "Xiaomi 23117RK66C",
+  "droidspaces_version": "v7.5.0",
+  "module_loader": {
+    "manager": "KernelSU",
+    "ksud": "/data/adb/ksud",
+    "notes": "ksud rewrites vermagic and relocates non-exported symbols via kallsyms; it does not zero unresolvable symbols"
+  },
+  "config_off": [
+    "CONFIG_SYSVIPC",
+    "CONFIG_PID_NS",
+    "CONFIG_USER_NS",
+    "CONFIG_DEVTMPFS",
+    "CONFIG_CGROUP_PIDS",
+    "CONFIG_CGROUP_DEVICE",
+    "CONFIG_TMPFS_XATTR"
+  ],
+  "config_on": [
+    "CONFIG_NAMESPACES",
+    "CONFIG_UTS_NS",
+    "CONFIG_NET_NS",
+    "CONFIG_IPC_NS",
+    "CONFIG_POSIX_MQUEUE",
+    "CONFIG_MODVERSIONS",
+    "CONFIG_DEBUG_INFO_BTF",
+    "CONFIG_CFI_CLANG",
+    "CONFIG_SHADOW_CALL_STACK",
+    "CONFIG_KALLSYMS",
+    "CONFIG_KALLSYMS_ALL",
+    "CONFIG_ARM64_4K_PAGES",
+    "CONFIG_FUSE_FS",
+    "CONFIG_TMPFS"
+  ],
+  "change_from_6.1.138": [
+    "CONFIG_POSIX_MQUEUE is now y (was not set)",
+    "CONFIG_IPC_NS is now y and exported through native ipcns_operations/init_ipc_ns/mq_init_ns (was unavailable)",
+    "CONFIG_PID_NS remains not set and CONFIG_SYSVIPC remains not set"
+  ],
+  "btf": {
+    "path": "/sys/kernel/btf/vmlinux",
+    "size": 5659679,
+    "sha256": "1e0b0d7185cf199e80f59cb304e0c0d7e11a2956bef80b6acc25556f11a212ca"
+  },
+  "compatible_module": {
+    "source": "src/port61",
+    "workflow": "build-android14-6.1-gki.yml",
+    "artifact": "droidspaces_ns-android14-6.1-gki",
+    "file": "droidspaces_ns-android14-6.1-gki.ko",
+    "sha256": "8eba9cde4c8fe4d9a328aa8b87490f703d6016055532be2993182cca21705cf8",
+    "vermagic": "6.1.166-dirty SMP preempt mod_unload modversions aarch64",
+    "ddk_image": "ghcr.io/ylarod/ddk-min@sha256:1dd6ac340b627a90a4031d6d0df6b129d8cc949b139fb56032c898f023d3d5d3",
+    "imports": 354,
+    "imports_missing_on_device": [],
+    "gate": {
+      "pidns_operations": "absent (module provides PID namespace)",
+      "ipcns_operations": "present",
+      "ipcns_operations_expected": "present",
+      "msg_init_ns": "absent (module provides SysV IPC)"
+    },
+    "note": "src/port61nomq is not usable on this kernel: it requires native PID and IPC namespaces to be absent and rejects load when ipcns_operations or mq_init_ns exist"
+  },
+  "device_validation": {
+    "run": "2026-12-23, kernel 6.1.157-android14-11-g14047afecd8b-ab16012876",
+    "load_without_activate": {
+      "command": "ksud insmod /data/local/tmp/ds-61-157.ko gki=1",
+      "result": "loaded; entry preflight passed: 23 functions, 13 syscalls, 6 BPF callbacks; PID/IPC selftests passed; clean rmmod"
+    },
+    "load_with_activate": {
+      "command": "ksud insmod /data/local/tmp/ds-61-157.ko gki=1 activate=1",
+      "result": "activate=Y; experimental namespace hooks active; module stays pinned until reboot"
+    },
+    "functional": {
+      "/proc/self/ns/": "cgroup ipc mnt net pid pid_for_children time time_for_children uts",
+      "unshare -i": "ipc namespace id changes from ipc:[4026531839] to a new id",
+      "unshare -p -f": "inner PID 1",
+      "nested unshare -p -f": "inner PID 1 with a new pid namespace id",
+      "sysv_ipc": "msgget/msgsnd/msgrcv, semget, shmget/shmat/shmdt passed in host, unshare -i and unshare -p -f",
+      "proc": "/proc/sysvipc/{msg,sem,shm} and /proc/sys/fs/mqueue/* present",
+      "droidspaces_check": "v7.5.0 check: PID, mount, UTS, IPC namespace, pivot_root, /proc, /sys, seccomp all pass",
+      "oops": 0
+    }
+  }
+}
